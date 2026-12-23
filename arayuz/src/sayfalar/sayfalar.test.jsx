@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -936,6 +936,41 @@ describe('Düello', () => {
     expect(api.duelloKaydet).toHaveBeenLastCalledWith({ profil_id: 5, kazanan_proje_id: 42, kaybeden_proje_id: 41, tur: 'final' });
   });
 
+  // Kartı fareyle/parmakla yana sürükler (dx px). Tanışma uygulamalarındaki gibi: sağa = seç, sola = geç.
+  function kaydir(baslik, dx) {
+    const kart = screen.getByRole('heading', { name: baslik }).closest('[data-testid="kaydir"]');
+    fireEvent.pointerDown(kart, { pointerId: 1, button: 0, clientX: 200, clientY: 300 });
+    fireEvent.pointerMove(kart, { pointerId: 1, clientX: 200 + dx / 2, clientY: 302 });
+    fireEvent.pointerMove(kart, { pointerId: 1, clientX: 200 + dx, clientY: 303 });
+    fireEvent.pointerUp(kart, { pointerId: 1, clientX: 200 + dx, clientY: 303 });
+  }
+
+  it('kartı sağa kaydırmak onu seçer', async () => {
+    await duelloAc();
+    kaydir('Proje 8', 160);
+    expect(await screen.findByRole('heading', { name: 'Çeyrek final 2/4' })).toBeInTheDocument();
+    expect(api.duelloKaydet).toHaveBeenCalledWith({ profil_id: 5, kazanan_proje_id: 48, kaybeden_proje_id: 41, tur: 'ceyrek' });
+  });
+
+  it('kartı sola kaydırmak onu geçer, rakibi seçilir', async () => {
+    await duelloAc();
+    kaydir('Proje 8', -160);
+    expect(await screen.findByRole('heading', { name: 'Çeyrek final 2/4' })).toBeInTheDocument();
+    expect(api.duelloKaydet).toHaveBeenCalledWith({ profil_id: 5, kazanan_proje_id: 41, kaybeden_proje_id: 48, tur: 'ceyrek' });
+  });
+
+  it('kısa kaydırma ve dikey sürükleme seçim yapmaz', async () => {
+    await duelloAc();
+    kaydir('Proje 1', 40);
+    const kart = screen.getByRole('heading', { name: 'Proje 1' }).closest('[data-testid="kaydir"]');
+    fireEvent.pointerDown(kart, { pointerId: 2, button: 0, clientX: 200, clientY: 300 });
+    fireEvent.pointerMove(kart, { pointerId: 2, clientX: 205, clientY: 400 });
+    fireEvent.pointerUp(kart, { pointerId: 2, clientX: 205, clientY: 400 });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(api.duelloKaydet).not.toHaveBeenCalled();
+    expect(screen.getByRole('heading', { name: 'Çeyrek final 1/4' })).toBeInTheDocument();
+  });
+
   it('sunucuda oynanmış maçlar varsa kaldığı maçtan devam eder', async () => {
     vi.mocked(api.duellolariGetir).mockResolvedValue([oynanan(1, 41, 48, 'ceyrek'), oynanan(2, 44, 45, 'ceyrek')]);
     await duelloAc();
@@ -1105,6 +1140,41 @@ describe('Sonuç', () => {
     vi.mocked(api.duellolariGetir).mockResolvedValue(TAM_DUELLO);
     vi.mocked(api.haritaGetir).mockResolvedValue(HARITA);
     vi.mocked(api.projeGetir).mockResolvedValue(ONERILER.find((p) => p.id === 42));
+  });
+
+  it('şampiyon sağa kaydırılınca "Eşleştiniz!" çıkar; "Projeye başla" sonuç ekranını açar', async () => {
+    ac('/duello/5');
+    const baslik = await screen.findByRole('heading', { name: 'Şampiyon belli oldu' });
+    expect(baslik).toBeInTheDocument();
+    const kart = document.querySelector('.sampiyon').closest('[data-testid="kaydir"]');
+    fireEvent.pointerDown(kart, { pointerId: 1, button: 0, clientX: 200, clientY: 300 });
+    fireEvent.pointerMove(kart, { pointerId: 1, clientX: 280, clientY: 301 });
+    fireEvent.pointerMove(kart, { pointerId: 1, clientX: 360, clientY: 302 });
+    fireEvent.pointerUp(kart, { pointerId: 1, clientX: 360, clientY: 302 });
+    const pencere = await screen.findByRole('dialog', { name: 'Eşleştiniz!' });
+    expect(pencere).toHaveTextContent('birbirinizi beğendiniz');
+    expect(pencere).toHaveTextContent(/Uyum %\d+/);
+    await userEvent.click(within(pencere).getByRole('button', { name: 'Projeye başla' }));
+    expect(await screen.findByRole('heading', { name: 'Zorluğunu seç' })).toBeInTheDocument();
+  });
+
+  it('şampiyon sola kaydırılınca bir şey olmaz; "Biraz daha bakayım" pencereyi kapatır', async () => {
+    ac('/duello/5');
+    await screen.findByRole('heading', { name: 'Şampiyon belli oldu' });
+    const kart = document.querySelector('.sampiyon').closest('[data-testid="kaydir"]');
+    const surukle = (dx) => {
+      fireEvent.pointerDown(kart, { pointerId: 1, button: 0, clientX: 200, clientY: 300 });
+      fireEvent.pointerMove(kart, { pointerId: 1, clientX: 200 + dx / 2, clientY: 301 });
+      fireEvent.pointerMove(kart, { pointerId: 1, clientX: 200 + dx, clientY: 302 });
+      fireEvent.pointerUp(kart, { pointerId: 1, clientX: 200 + dx, clientY: 302 });
+    };
+    surukle(-160);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    surukle(160);
+    const pencere = await screen.findByRole('dialog', { name: 'Eşleştiniz!' });
+    await userEvent.click(within(pencere).getByRole('button', { name: 'Biraz daha bakayım' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Şampiyon belli oldu' })).toBeInTheDocument();
   });
 
   it('şampiyon ekranındaki "Devam et" sonuç ekranını açar', async () => {
