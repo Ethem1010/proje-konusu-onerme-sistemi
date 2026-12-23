@@ -16,8 +16,12 @@ export default function Kaydirilabilir({ onSag, onSol, kilitli, children }) {
   const baslangic = useRef(null); // { x, y, id, yatay }
   const kaydi = useRef(false); // kaydırıldıysa ardından gelen tıklama yok sayılır
   const canli = useRef(true);
-  useEffect(() => () => {
-    canli.current = false;
+  useEffect(() => {
+    // Geliştirme modunda (StrictMode) React bileşeni bir kez söküp yeniden takar; o yüzden burada yeniden "canlı" yapılır
+    canli.current = true;
+    return () => {
+      canli.current = false;
+    };
   }, []);
 
   function bas(e) {
