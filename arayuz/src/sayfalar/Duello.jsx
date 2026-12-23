@@ -3,8 +3,10 @@ import { Navigate, useNavigate, useParams } from 'react-router';
 import { akisOku, akisYaz } from '../akis.js';
 import { duelloKaydet, duellolariGetir, onerileriGetir, oturumDustu } from '../api.js';
 import Dugme from '../bilesenler/Dugme.jsx';
+import EslesmeEkrani from '../bilesenler/EslesmeEkrani.jsx';
 import Kaydirilabilir from '../bilesenler/Kaydirilabilir.jsx';
 import ProjeKarti from '../bilesenler/ProjeKarti.jsx';
+import SampiyonKarti from '../bilesenler/SampiyonKarti.jsx';
 import UstCubuk from '../bilesenler/UstCubuk.jsx';
 import { duelloProjeleri, MAC_SAYISI, maclar, sampiyon, siradakiMac, TURLAR, turAdi } from '../duello.js';
 import Bekleme from './Bekleme.jsx';
@@ -29,6 +31,7 @@ export default function Duello() {
   const [secilen, setSecilen] = useState(null); // seçimi kaydedilen projenin id'si
   const [acikId, setAcikId] = useState(null); // içeriği açık kartın projesi
   const icerikDegistir = (id) => setAcikId((a) => (a === id ? null : id));
+  const [eslesti, setEslesti] = useState(false); // şampiyon sağa kaydırıldı: "Eşleştiniz!" ekranı
 
   // Oynanan maçlar sunucudan gelir (sayfa yenilense ya da başka sekmede açılsa da kaldığı yerden).
   // Öneriler tarayıcıda yoksa onlar da sunucudan istenir. Profil başkasınınsa sunucu 404 verir.
@@ -120,25 +123,22 @@ export default function Duello() {
       <>
         <UstCubuk adim="Düello" geri={`/oneriler/${profilId}`} />
         <main className="wrap">
-          <section className="scr">
+          <section className="scr sampiyon-sahne">
             <div className="sayfa-baslik">
               <h1>Şampiyon belli oldu</h1>
               <p className="muted">7 seçimin sonunda en çok bu projeyi yapmak istedin.</p>
             </div>
             {ilerleme}
-            <div className="tek">
-              <ProjeKarti
-                proje={kazanan}
-                icerik={acikId === kazanan.id}
-                onIcerik={() => icerikDegistir(kazanan.id)}
-                rozet="Şampiyon"
-              />
-            </div>
-            <div className="row">
+            <Kaydirilabilir onSag={() => setEslesti(true)}>
+              <SampiyonKarti proje={kazanan} icerik={acikId === kazanan.id} onIcerik={() => icerikDegistir(kazanan.id)} />
+            </Kaydirilabilir>
+            <div className="sampiyon-alt">
+              <p className="kaydir-ipucu">Kartı sağa kaydır, projenle eşleş →</p>
               <Dugme onClick={() => git(`/sonuc/${profilId}`)}>Devam et</Dugme>
             </div>
           </section>
         </main>
+        {eslesti && <EslesmeEkrani proje={kazanan} onBasla={() => git(`/sonuc/${profilId}`)} onKapat={() => setEslesti(false)} />}
       </>
     );
   }

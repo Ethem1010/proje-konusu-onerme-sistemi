@@ -1142,6 +1142,41 @@ describe('Sonuç', () => {
     vi.mocked(api.projeGetir).mockResolvedValue(ONERILER.find((p) => p.id === 42));
   });
 
+  it('şampiyon sağa kaydırılınca "Eşleştiniz!" çıkar; "Projeye başla" sonuç ekranını açar', async () => {
+    ac('/duello/5');
+    const baslik = await screen.findByRole('heading', { name: 'Şampiyon belli oldu' });
+    expect(baslik).toBeInTheDocument();
+    const kart = document.querySelector('.sampiyon').closest('[data-testid="kaydir"]');
+    fireEvent.pointerDown(kart, { pointerId: 1, button: 0, clientX: 200, clientY: 300 });
+    fireEvent.pointerMove(kart, { pointerId: 1, clientX: 280, clientY: 301 });
+    fireEvent.pointerMove(kart, { pointerId: 1, clientX: 360, clientY: 302 });
+    fireEvent.pointerUp(kart, { pointerId: 1, clientX: 360, clientY: 302 });
+    const pencere = await screen.findByRole('dialog', { name: 'Eşleştiniz!' });
+    expect(pencere).toHaveTextContent('birbirinizi beğendiniz');
+    expect(pencere).toHaveTextContent(/Uyum %\d+/);
+    await userEvent.click(within(pencere).getByRole('button', { name: 'Projeye başla' }));
+    expect(await screen.findByRole('heading', { name: 'Zorluğunu seç' })).toBeInTheDocument();
+  });
+
+  it('şampiyon sola kaydırılınca bir şey olmaz; "Biraz daha bakayım" pencereyi kapatır', async () => {
+    ac('/duello/5');
+    await screen.findByRole('heading', { name: 'Şampiyon belli oldu' });
+    const kart = document.querySelector('.sampiyon').closest('[data-testid="kaydir"]');
+    const surukle = (dx) => {
+      fireEvent.pointerDown(kart, { pointerId: 1, button: 0, clientX: 200, clientY: 300 });
+      fireEvent.pointerMove(kart, { pointerId: 1, clientX: 200 + dx / 2, clientY: 301 });
+      fireEvent.pointerMove(kart, { pointerId: 1, clientX: 200 + dx, clientY: 302 });
+      fireEvent.pointerUp(kart, { pointerId: 1, clientX: 200 + dx, clientY: 302 });
+    };
+    surukle(-160);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    surukle(160);
+    const pencere = await screen.findByRole('dialog', { name: 'Eşleştiniz!' });
+    await userEvent.click(within(pencere).getByRole('button', { name: 'Biraz daha bakayım' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Şampiyon belli oldu' })).toBeInTheDocument();
+  });
+
   it('şampiyon ekranındaki "Devam et" sonuç ekranını açar', async () => {
     ac('/duello/5');
     await userEvent.click(await screen.findByRole('button', { name: 'Devam et' }));

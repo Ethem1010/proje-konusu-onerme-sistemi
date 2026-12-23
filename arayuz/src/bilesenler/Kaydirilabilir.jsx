@@ -52,11 +52,17 @@ export default function Kaydirilabilir({ onSag, onSol, kilitli, children }) {
       return;
     }
     const sag = son > 0;
+    const yapilacak = sag ? onSag : onSol;
+    if (!yapilacak) {
+      // Bu yöne kaydırmanın bir karşılığı yok: kart yerine geri döner
+      setDx(0);
+      return;
+    }
     setUcuyor(true);
     setDx(sag ? window.innerWidth : -window.innerWidth);
     if (!hareketsiz()) await new Promise((cozum) => setTimeout(cozum, UCUS));
     try {
-      await (sag ? onSag : onSol)?.();
+      await yapilacak();
     } finally {
       // Kayıt başarısız olursa (ya da sayfa değişmediyse) kart yerine döner
       if (canli.current) {
@@ -98,7 +104,7 @@ export default function Kaydirilabilir({ onSag, onSol, kilitli, children }) {
       <span className="damga sec" aria-hidden="true" style={{ opacity: dx > 0 ? oran : 0 }}>
         SEÇ
       </span>
-      <span className="damga gec" aria-hidden="true" style={{ opacity: dx < 0 ? oran : 0 }}>
+      <span className="damga gec" aria-hidden="true" style={{ opacity: dx < 0 && onSol ? oran : 0 }}>
         GEÇ
       </span>
     </div>
