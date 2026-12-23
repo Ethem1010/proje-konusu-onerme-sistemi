@@ -18,6 +18,13 @@ if not DATABASE_URL:
         ".env.example dosyasına bakarak oluştur."
     )
 
+# Neon / Render gibi sitelerin verdiği adres "postgresql://..." ya da "postgres://..." diye başlar;
+# SQLAlchemy'ye hangi sürücüyü (psycopg) kullanacağını söylemek için başı düzeltilir.
+for _bas in ("postgres://", "postgresql://"):
+    if DATABASE_URL.startswith(_bas):
+        DATABASE_URL = "postgresql+psycopg://" + DATABASE_URL[len(_bas):]
+        break
+
 # Motor: veritabanıyla aradaki kalıcı hat. Programda bir kere oluşturulur.
 # pool_pre_ping: kopmuş bağlantıyı kullanmadan önce fark edip yenisini açar.
 motor = create_engine(DATABASE_URL, pool_pre_ping=True)

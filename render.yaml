@@ -1,0 +1,24 @@
+# Render'da sunucuyu (FastAPI) kurmak için tarif. Render > New > Blueprint ile bu dosya seçilir.
+# Şifreler burada YAZILMAZ: "sync: false" olanları Render ilk kurulumda ekranda sorar.
+services:
+  - type: web
+    name: konu-kartlari-api
+    runtime: python
+    plan: free
+    region: frankfurt
+    buildCommand: pip install -r requirements.txt && python -m oneri_motoru.egitim
+    startCommand: uvicorn sunucu.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: DATABASE_URL # Neon'dan kopyalanan bağlantı adresi
+        sync: false
+      - key: GEMINI_API_KEY # aistudio.google.com anahtarı
+        sync: false
+      - key: EK_IZINLI_ADRESLER # arayüzün adresi: https://konu-kartlari.KULLANICIADI.workers.dev
+        sync: false
+      - key: JWT_GIZLI_ANAHTAR # Render rastgele üretir
+        generateValue: true
+      - key: GEMINI_MODEL
+        value: gemini-flash-lite-latest

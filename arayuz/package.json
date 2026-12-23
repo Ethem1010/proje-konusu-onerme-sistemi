@@ -9,7 +9,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "canli": "vite build && vite preview"
+    "canli": "vite build && vite preview",
+    "yayinla": "vite build && npx wrangler@4 deploy"
   },
   "dependencies": {
     "react": "^19.3.1",

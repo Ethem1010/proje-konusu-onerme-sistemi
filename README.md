@@ -120,6 +120,32 @@ cloudflared tunnel --url http://localhost:4173
 yolundan ulaşır (Vite, isteği bu bilgisayardaki 8000 portuna iletir). Link, cloudflared her açıldığında değişir.
 Telefonda link açılıp **Ana ekrana ekle** denirse Konu Kartları ikonlu bir uygulama gibi açılır.
 
+## İnternette yayınlama (ücretsiz)
+
+| Parça | Nerede | Not |
+|---|---|---|
+| Arayüz | Cloudflare Workers (`konu-kartlari.….workers.dev`) | `arayuz/wrangler.jsonc` |
+| Sunucu | Render ücretsiz web servisi | `render.yaml`; 15 dk kimse girmezse uyur, ilk açılış ~1 dk |
+| Veritabanı | Neon ücretsiz PostgreSQL | kalıcı |
+
+Cloudflare Workers'ın ücretsiz planında sunucu çalışmaz: istek başına 10 ms işlemci sınırı var
+(bcrypt ve kendi modelimiz bunu aşar) ve Workers'taki Python, psycopg/SQLAlchemy ile PostgreSQL'e bağlanamaz.
+
+1. **Neon:** yeni proje aç, bağlantı adresini kopyala. Boş veritabanını kur (kullanıcı varsa hiçbir şey silmez):
+   ```powershell
+   $env:DATABASE_URL = "Neon adresi"; python -m veritabani.kur; Remove-Item Env:DATABASE_URL
+   ```
+2. **Render:** New > Blueprint > bu depo. Sorduğu değerler: `DATABASE_URL` (Neon adresi), `GEMINI_API_KEY`,
+   `EK_IZINLI_ADRESLER` (arayüzün workers.dev adresi). Şifreler koda yazılmaz.
+3. **Arayüz:** `arayuz/.env.production` dosyasına `VITE_SUNUCU_ADRESI=https://RENDER-ADRESI` yaz, sonra:
+   ```powershell
+   cd arayuz
+   npm run yayinla
+   ```
+
+Site telefona **uygulama olarak yüklenebilir** (PWA): Android'de "Uygulamayı yükle" düğmesi, iPhone'da
+Paylaş > Ana Ekrana Ekle. Yeni sürüm yayınlanınca uygulama bir sonraki açılışta kendini günceller.
+
 ## Testler
 
 ```powershell

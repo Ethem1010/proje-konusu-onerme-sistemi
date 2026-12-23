@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router';
 import { jetonuAl } from './api.js';
+import YuklemeKutusu from './bilesenler/YuklemeKutusu.jsx';
 import Anlat from './sayfalar/Anlat.jsx';
 import Duello from './sayfalar/Duello.jsx';
 import Giris from './sayfalar/Giris.jsx';
@@ -33,6 +34,7 @@ export default function App() {
     <>
       <SayfaBasinaKaydir />
       <AppRotalari />
+      <YuklemeKutusu />
     </>
   );
 }
