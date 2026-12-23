@@ -1,0 +1,10 @@
+// Arayüzü Cloudflare Workers'a koymak için ayar. Yayınlamak: npm run yayinla (arayuz klasöründe)
+{
+  "name": "konu-kartlari",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    // React sayfaları (/anlat, /duello/5 ...) yenilenince de index.html açılsın
+    "not_found_handling": "single-page-application"
+  }
+}

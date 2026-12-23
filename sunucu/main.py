@@ -32,9 +32,13 @@ YEREL_AG = (
     r"|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}):5173"
 )
 
+# İnternette yayınlanınca arayüzün adresi (ör. https://konu-kartlari.xxx.workers.dev) .env'e ya da
+# Render'ın ayarlarına EK_IZINLI_ADRESLER=adres1,adres2 diye yazılır; kodda adres tutulmaz.
+EK_IZINLI_ADRESLER = [a.strip().rstrip("/") for a in os.getenv("EK_IZINLI_ADRESLER", "").split(",") if a.strip()]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173", *EK_IZINLI_ADRESLER],
     allow_origin_regex=YEREL_AG if TELEFON_DEMO else None,
     allow_credentials=True,
     allow_methods=["*"],
