@@ -5,10 +5,13 @@ import { akisiTemizle } from './akis.js';
 // Site telefondan açılınca (ör. http://192.168.43.20:5173) sunucu da aynı bilgisayardadır;
 // bu yüzden sunucu adresi sayfanın adresinden çıkarılır: http://192.168.43.20:8000.
 // Başka bir adres gerekirse `.env` dosyasında VITE_SUNUCU_ADRESI ile değiştirilir.
+// Site bir internet linkinden açılınca (ör. https://….trycloudflare.com) sunucuya aynı adresin /api
+// yolundan ulaşılır; bu yolu Vite, aynı bilgisayardaki 8000 portuna iletir (vite.config.js).
 export function varsayilanSunucu(konum = globalThis.location) {
   const ad = konum?.hostname;
   if (!ad || ad === 'localhost' || ad === '127.0.0.1') return 'http://127.0.0.1:8000';
-  return `http://${ad}:8000`;
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(ad)) return `http://${ad}:8000`;
+  return '/api';
 }
 
 export const SUNUCU_ADRESI = import.meta.env.VITE_SUNUCU_ADRESI || varsayilanSunucu();

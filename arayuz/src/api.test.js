@@ -257,4 +257,8 @@ describe('sunucu adresi', () => {
   it('telefondan açılınca aynı bilgisayarın 8000 portu', () => {
     expect(varsayilanSunucu({ hostname: '192.168.43.20' })).toBe('http://192.168.43.20:8000');
   });
+
+  it('internet linkinden açılınca aynı adresin /api yolu', () => {
+    expect(varsayilanSunucu({ hostname: 'konu-kartlari.trycloudflare.com' })).toBe('/api');
+  });
 });

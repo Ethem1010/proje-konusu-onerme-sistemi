@@ -102,6 +102,24 @@ Tarayıcıda **http://localhost:5173** adresini aç. Sunucunun bütün adresleri
 
 Siteyi telefondan açmak için (aynı ağda): [docs/demo.md, 5. bölüm](docs/demo.md#5-telefondan-göstermek).
 
+**6. Linkle herkese açmak** (isteğe bağlı: bilgisayar açık kaldıkça başka biri de bir linkten girer)
+
+İlk sefer bir kez: `winget install --id Cloudflare.cloudflared` (sonra terminali kapatıp yeniden aç).
+
+```powershell
+# 1. terminal: sunucu (yukarıdaki gibi)
+uvicorn sunucu.main:app --reload
+# 2. terminal: arayüzün derlenmiş, hızlı sürümü (http://localhost:4173)
+cd arayuz
+npm run canli
+# 3. terminal: herkese açık link
+cloudflared tunnel --url http://localhost:4173
+```
+
+3. terminalde çıkan `https://….trycloudflare.com` linki paylaşılır. Site sunucuya aynı linkin `/api`
+yolundan ulaşır (Vite, isteği bu bilgisayardaki 8000 portuna iletir). Link, cloudflared her açıldığında değişir.
+Telefonda link açılıp **Ana ekrana ekle** denirse Konu Kartları ikonlu bir uygulama gibi açılır.
+
 ## Testler
 
 ```powershell
