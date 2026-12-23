@@ -3,6 +3,7 @@ import { Navigate, useNavigate, useParams } from 'react-router';
 import { akisOku, akisYaz } from '../akis.js';
 import { duelloKaydet, duellolariGetir, onerileriGetir, oturumDustu } from '../api.js';
 import Dugme from '../bilesenler/Dugme.jsx';
+import Kaydirilabilir from '../bilesenler/Kaydirilabilir.jsx';
 import ProjeKarti from '../bilesenler/ProjeKarti.jsx';
 import UstCubuk from '../bilesenler/UstCubuk.jsx';
 import { duelloProjeleri, MAC_SAYISI, maclar, sampiyon, siradakiMac, TURLAR, turAdi } from '../duello.js';
@@ -155,22 +156,27 @@ export default function Duello() {
           <div className="sayfa-baslik">
             <h1>{baslik}</h1>
             <p className="muted">Hangisini yapmak isterdin? Seçtiğin bir üst tura çıkar.</p>
+            <p className="kaydir-ipucu">Kartı sağa kaydır: seç · sola kaydır: geç</p>
           </div>
           {ilerleme}
           {/* Kapalıyken iki kart aynı boyda; biri açılınca öbürü uzamasın diye "acik". */}
           <div className={acikId ? 'duel acik' : 'duel'} key={sira}>
-            {[mac.a, mac.b].map((p) => (
-              <ProjeKarti
-                key={p.id}
-                proje={p}
-                icerik={acikId === p.id}
-                onIcerik={() => icerikDegistir(p.id)}
-                secildi={secilen === p.id}
-                kaybetti={secilen != null && secilen !== p.id}
-                kilitli={secilen != null}
-                onSec={() => sec(mac, p)}
-              />
-            ))}
+            {[mac.a, mac.b].map((p) => {
+              const rakip = p.id === mac.a.id ? mac.b : mac.a;
+              return (
+                <Kaydirilabilir key={p.id} kilitli={secilen != null} onSag={() => sec(mac, p)} onSol={() => sec(mac, rakip)}>
+                  <ProjeKarti
+                    proje={p}
+                    icerik={acikId === p.id}
+                    onIcerik={() => icerikDegistir(p.id)}
+                    secildi={secilen === p.id}
+                    kaybetti={secilen != null && secilen !== p.id}
+                    kilitli={secilen != null}
+                    onSec={() => sec(mac, p)}
+                  />
+                </Kaydirilabilir>
+              );
+            })}
           </div>
           {hata && (
             <p className="err" role="alert">

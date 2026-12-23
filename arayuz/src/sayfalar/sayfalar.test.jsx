@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -934,6 +934,41 @@ describe('Düello', () => {
     expect(ilerleme()).toBe(7);
     expect(api.duelloKaydet.mock.calls.map(([s]) => s.tur)).toEqual(['ceyrek', 'ceyrek', 'ceyrek', 'ceyrek', 'yari', 'yari', 'final']);
     expect(api.duelloKaydet).toHaveBeenLastCalledWith({ profil_id: 5, kazanan_proje_id: 42, kaybeden_proje_id: 41, tur: 'final' });
+  });
+
+  // Kartı fareyle/parmakla yana sürükler (dx px). Tanışma uygulamalarındaki gibi: sağa = seç, sola = geç.
+  function kaydir(baslik, dx) {
+    const kart = screen.getByRole('heading', { name: baslik }).closest('[data-testid="kaydir"]');
+    fireEvent.pointerDown(kart, { pointerId: 1, button: 0, clientX: 200, clientY: 300 });
+    fireEvent.pointerMove(kart, { pointerId: 1, clientX: 200 + dx / 2, clientY: 302 });
+    fireEvent.pointerMove(kart, { pointerId: 1, clientX: 200 + dx, clientY: 303 });
+    fireEvent.pointerUp(kart, { pointerId: 1, clientX: 200 + dx, clientY: 303 });
+  }
+
+  it('kartı sağa kaydırmak onu seçer', async () => {
+    await duelloAc();
+    kaydir('Proje 8', 160);
+    expect(await screen.findByRole('heading', { name: 'Çeyrek final 2/4' })).toBeInTheDocument();
+    expect(api.duelloKaydet).toHaveBeenCalledWith({ profil_id: 5, kazanan_proje_id: 48, kaybeden_proje_id: 41, tur: 'ceyrek' });
+  });
+
+  it('kartı sola kaydırmak onu geçer, rakibi seçilir', async () => {
+    await duelloAc();
+    kaydir('Proje 8', -160);
+    expect(await screen.findByRole('heading', { name: 'Çeyrek final 2/4' })).toBeInTheDocument();
+    expect(api.duelloKaydet).toHaveBeenCalledWith({ profil_id: 5, kazanan_proje_id: 41, kaybeden_proje_id: 48, tur: 'ceyrek' });
+  });
+
+  it('kısa kaydırma ve dikey sürükleme seçim yapmaz', async () => {
+    await duelloAc();
+    kaydir('Proje 1', 40);
+    const kart = screen.getByRole('heading', { name: 'Proje 1' }).closest('[data-testid="kaydir"]');
+    fireEvent.pointerDown(kart, { pointerId: 2, button: 0, clientX: 200, clientY: 300 });
+    fireEvent.pointerMove(kart, { pointerId: 2, clientX: 205, clientY: 400 });
+    fireEvent.pointerUp(kart, { pointerId: 2, clientX: 205, clientY: 400 });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(api.duelloKaydet).not.toHaveBeenCalled();
+    expect(screen.getByRole('heading', { name: 'Çeyrek final 1/4' })).toBeInTheDocument();
   });
 
   it('sunucuda oynanmış maçlar varsa kaldığı maçtan devam eder', async () => {
